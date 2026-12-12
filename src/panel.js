@@ -189,12 +189,26 @@
     }
 
     // What a worker's office monitor shows: the activity, its command/file/query, the latest message.
-    function screenOf(view, running) {
+    function duration(ms) {
+      var sec = Math.max(0, Math.round(ms / 1000))
+      if (sec < 60) return sec + 's'
+      var m = Math.floor(sec / 60)
+      if (m < 60) return m + 'm ' + (sec % 60) + 's'
+      return Math.floor(m / 60) + 'h ' + (m % 60) + 'm'
+    }
+
+    function screenOf(view, running, createdAt) {
       var sm = view && view.summary
       var title = running
         ? (chatT('message.stepProcess.' + ((sm && sm.running) || 'thinking')) || 'Working')
         : (doneActivityTitle(sm) || 'Finished')
-      return { title: title, detail: running && sm && sm.runningDetail ? String(sm.runningDetail) : '', text: flatten(view && view.text) }
+      var calls = 0
+      var counts = (sm && sm.counts) || []
+      for (var i = 0; i < counts.length; i++) calls += counts[i].count || 0
+      var stats = []
+      if (createdAt) stats.push('⏱ ' + duration((running ? Date.now() : (view && view.lastEventTime) || Date.now()) - createdAt))
+      if (calls) stats.push(calls + ' tool call' + (calls === 1 ? '' : 's'))
+      return { title: title, detail: running && sm && sm.runningDetail ? String(sm.runningDetail) : '', text: flatten(view && view.text), stats: stats.join(' · ') }
     }
 
     var STATE_WORD = { running: 'Running', idle: 'Idle', done: 'Done', error: 'Error' }
@@ -277,7 +291,7 @@
           startTime: e.createdAt || 0,
           doneAt: doneAt,
           card: tasksCard('Subagent', e.mode, e.label || (summary && summary.displayTitle) || e.id, view, running ? 'running' : 'done'),
-          screen: screenOf(view, running)
+          screen: screenOf(view, running, e.createdAt)
         })
       }
       return { list: list, earlier: earlier }
@@ -559,8 +573,9 @@
         var img = ev.currentTarget
         var box = img.getBoundingClientRect()
         if (!box.width) return
+        // the image keeps its aspect: one scale for both axes, whatever the canvas height
         var vx = ((ev.clientX - box.left) / box.width) * W
-        var vy = ((ev.clientY - box.top) / box.height) * H
+        var vy = ((ev.clientY - box.top) / box.width) * W
         var best = null
         var bestD = 1e9
         var spots = scenePositions(list, SCENE, EPOCH, Date.now())
@@ -571,8 +586,17 @@
           var d = Math.abs(vx - p.x) + Math.abs(vy - (p.y - 40)) / 2
           if (d < bestD) { bestD = d; best = p.id }
         }
-        var hp = hostPos(SCENE.view, SCENE.mode)
-        if (!best && Math.abs(vx - hp[0]) < 34 && vy > hp[1] - 100 && vy < hp[1] + 40) best = HOST_ID
+        // in the office, clicking a worker's monitor selects them too
+        if (!best && SCENE.view === 'office' && OFFICE_STAND.indexOf(SCENE.mode) < 0) {
+          for (var q = 0; q < spots.length; q++) {
+            var sp = spots[q]
+            if (vx >= sp.x + 20 && vx <= sp.x + 24 + MON_W + 4 && vy >= sp.y - MON_H - 52 && vy <= sp.y - 30) { best = sp.id; break }
+          }
+        }
+        // the boss moves around (conga leader, line inspector, crunch-time pacing): ask where they are now
+        var bossMode = SCENE.view === 'campfire' && SCENE.mode === 'wander' ? 'camp' : SCENE.mode
+        var hp = bossPos(SCENE.view, bossMode, (Date.now() - EPOCH) / 1000, list.length)
+        if (!best && Math.abs(vx - hp[0]) < 36 && vy > hp[1] - 110 && vy < hp[1] + 40) best = HOST_ID
         if (best) setSelected(best === selected ? null : best)
       }
 
@@ -602,8 +626,8 @@
         drawer = h(ChatDrawer, {
           key: 'drawer',
           chat: chat,
-          name: isHost ? 'Main' : selMii.name,
-          color: isHost ? '#d97757' : lookFor(selMii.id).shirt,
+          name: isHost ? '★ Boss (Main)' : selMii.name,
+          color: isHost ? BOSS_GOLD : lookFor(selMii.id).shirt,
           status: isHost ? (hostRunning ? 'working' : 'idle') : selMii.mood === 'walking' ? (selMii.tool || 'working') : selMii.mood === 'done' ? 'finished' : 'waiting',
           onOpen: jump,
           onClose: function () { setSelected(null) },

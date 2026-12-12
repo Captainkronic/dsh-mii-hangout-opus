@@ -40,6 +40,6 @@ export type SceneView = 'lounge' | 'office' | 'beach' | 'campfire' | 'space'
 export type Scene = { mode: SceneMode; prev: SceneMode; at: number; view?: SceneView }
 
 /** An office monitor's content: the activity, its command/file/query, the latest message. */
-export type Screen = { title: string; detail: string; text: string }
+export type Screen = { title: string; detail: string; text: string; stats?: string }
 
 export type Doing = { tool: string; at: number }

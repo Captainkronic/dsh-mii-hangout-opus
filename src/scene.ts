@@ -291,16 +291,16 @@ function pizzaTableSvg(x: number, y: number): string {
   return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="10" rx="96" ry="18" fill="#000" opacity=".12"/><rect x="-90" y="-18" width="180" height="26" rx="6" fill="#ffffff" stroke="#dee2e6" stroke-width="2"/><rect x="-84" y="8" width="8" height="14" fill="#adb5bd"/><rect x="76" y="8" width="8" height="14" fill="#adb5bd"/>${box(-50, -6)}${box(0, -8)}${box(48, -5)}<rect x="66" y="-26" width="10" height="14" rx="2" fill="#4dabf7"/><rect x="-78" y="-24" width="10" height="12" rx="2" fill="#ff6b6b"/></g>`
 }
 
-function crunchSvg(): string {
+function crunchSvg(hh: number = H): string {
   const papers = Array.from({ length: 6 }, (_, k) => `<rect width="14" height="18" rx="1" fill="#fff" stroke="#ced4da"><animateMotion path="M${-30} ${FLOOR - 40 + k * 40} q300 -${60 + k * 10} 860 ${30 + k * 12}" dur="${3 + k * 0.6}s" begin="${-k * 0.7}s" repeatCount="indefinite" rotate="auto"/></rect>`).join('')
-  return `<rect width="${W}" height="${H}" fill="#e03131" opacity=".08"><animate attributeName="opacity" values=".04;.22;.04" dur="1s" repeatCount="indefinite"/></rect>
+  return `<rect width="${W}" height="${hh}" fill="#e03131" opacity=".08"><animate attributeName="opacity" values=".04;.22;.04" dur="1s" repeatCount="indefinite"/></rect>
   ${papers}
   <g transform="translate(${W / 2 - 110} 150)"><rect width="220" height="34" rx="8" fill="#e03131" filter="url(#soft)"><animate attributeName="fill" values="#e03131;#ff8787;#e03131" dur="1s" repeatCount="indefinite"/></rect><text x="110" y="23" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="ui-rounded,system-ui,sans-serif">⚠ DEADLINE: 5 MIN</text></g>`
 }
 
-function partySvg(): string {
+function partySvg(hh: number = H): string {
   const beams = ['#ff6b6b', '#4dabf7', '#ffd43b', '#51cf66', '#cc5de8']
-    .map((c, i) => `<polygon points="400,40 ${300 + i * 30},${H} ${380 + i * 30},${H}" fill="${c}" opacity=".22"><animateTransform attributeName="transform" type="rotate" values="${-35 + i * 8} 400 40;${35 - i * 6} 400 40;${-35 + i * 8} 400 40" dur="${3 + i * 0.7}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".12;.36;.12" dur="${0.9 + i * 0.3}s" repeatCount="indefinite"/></polygon>`)
+    .map((c, i) => `<polygon points="400,40 ${300 + i * 30},${hh} ${380 + i * 30},${hh}" fill="${c}" opacity=".22"><animateTransform attributeName="transform" type="rotate" values="${-35 + i * 8} 400 40;${35 - i * 6} 400 40;${-35 + i * 8} 400 40" dur="${3 + i * 0.7}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".12;.36;.12" dur="${0.9 + i * 0.3}s" repeatCount="indefinite"/></polygon>`)
     .join('')
   const spots = ['#ff6b6b', '#4dabf7', '#ffd43b', '#cc5de8']
     .map((c, i) => `<ellipse cx="400" cy="${FLOOR + 160}" rx="46" ry="14" fill="${c}" opacity=".55"><animate attributeName="cx" values="${180 + i * 120};${620 - i * 90};${180 + i * 120}" dur="${4 + i}s" repeatCount="indefinite"/><animate attributeName="cy" values="${FLOOR + 110 + i * 25};${FLOOR + 230 - i * 20};${FLOOR + 110 + i * 25}" dur="${3 + i * 0.8}s" repeatCount="indefinite"/></ellipse>`)
@@ -308,8 +308,8 @@ function partySvg(): string {
   const facets = Array.from({ length: 10 }, (_, k) => `<rect x="${-14 + (k % 4) * 7}" y="${-14 + Math.floor(k / 4) * 9}" width="5" height="6" fill="#fff" opacity=".7"><animate attributeName="opacity" values=".2;.9;.2" dur="${0.6 + (k % 5) * 0.2}s" repeatCount="indefinite"/></rect>`).join('')
   const stars = Array.from({ length: 14 }, (_, k) => `<circle cx="${(k * 97) % W}" cy="${20 + ((k * 53) % 170)}" r="${1 + (k % 3) * 0.6}" fill="#fff"><animate attributeName="opacity" values=".1;.9;.1" dur="${1.2 + (k % 4) * 0.5}s" begin="${-(k % 5) * 0.3}s" repeatCount="indefinite"/></circle>`).join('')
   return `
-  <rect width="${W}" height="${H}" fill="#0c0b2e" opacity=".72"/>
-  <rect y="${FLOOR}" width="${W}" height="${H - FLOOR}" fill="#251a4f" opacity=".35"/>
+  <rect width="${W}" height="${hh}" fill="#0c0b2e" opacity=".72"/>
+  <rect y="${FLOOR}" width="${W}" height="${hh - FLOOR}" fill="#251a4f" opacity=".35"/>
   ${stars}
   ${spots}${beams}
   <line x1="400" y1="0" x2="400" y2="26" stroke="#ced4da" stroke-width="2"/>
@@ -365,7 +365,7 @@ function hairSvg(l: Look): string {
   }
 }
 
-type Gait = { stride: number; bobH: number; doneSec?: number; act?: Act; delay?: number }
+type Gait = { stride: number; bobH: number; doneSec?: number; act?: Act; delay?: number; wear?: string }
 type Act = 'dance' | 'jump' | 'wave' | 'spin' | 'stand' | 'cheer' | 'type' | 'crunch' | 'roast' | 'float' | 'point'
 
 function gaitFor(id: string): Gait {
@@ -521,6 +521,7 @@ function avatarSvg(l: Look, mood: Mii['mood'], phase: number, g: Gait = { stride
       ${mouth}
       ${glasses}
       ${extra}
+      ${g.wear ?? ''}
     </g>`
 }
 
@@ -791,9 +792,46 @@ function formationPos(mode: SceneMode, i: number, n: number, id: string): [numbe
   return [RUG[0] - span / 2 + span * u + (row ? 40 : 0), RUG[1] + 30 + 28 * Math.sin(Math.PI * u) - row * 70]
 }
 
+// ---------- the boss (Main) ----------
+
+const BOSS_LOOK: Look = { skin: '#f6cfa7', hair: '#5a3825', shirt: '#2b3a55', pants: '#1f2937', style: 1, glasses: true }
+// white collar, red tie, gold tie-pin
+const BOSS_TIE = `<path d="M-6 -42 L0 -36 L6 -42Z" fill="#fff"/><path d="M-1.8 -38.5 L1.8 -38.5 L3.4 -26 L0 -21 L-3.4 -26Z" fill="#e03131"/><rect x="-3" y="-31" width="6" height="1.6" fill="#fcc419"/>`
+const BOSS_GOLD = '#c99a06'
+/** Scenes where the boss leaves their post to take part. */
+const BOSS_AWAY: SceneMode[] = ['conga', 'huddle', 'lineup', 'wave']
+
+/** The boss, a size up from everyone else. */
+function bossSvg(mood: Mii['mood'], act: Act | undefined, over = ''): string {
+  return `<g transform="scale(1.12)">${avatarSvg(BOSS_LOOK, mood, 0.3, { stride: 0.6, bobH: 2, ...(act ? { act } : {}), wear: BOSS_TIE })}${over}</g>`
+}
+
+function bossTag(dy = 14): string {
+  return nameTag('★ Boss', BOSS_GOLD).replace('translate(0 14)', `translate(0 ${dy})`)
+}
+
+/** Where the boss is right now (feet), in any setting and scene: for drawing and for clicks. */
+function bossPos(view: string | undefined, mode: SceneMode, nowSec: number, n: number): [number, number] {
+  const tri = (period: number, a: number, b: number) => {
+    const f = (((nowSec / period) % 1) + 1) % 1
+    return f < 0.5 ? a + (b - a) * 2 * f : b - (b - a) * 2 * (f - 0.5)
+  }
+  if (view === 'office') {
+    if (mode === 'coffee') return [598, FLOOR + 92]
+    if (mode === 'pizza') return [PIZZA[0] - 172, PIZZA[1] + 8]
+    if (mode === 'crunch') return [tri(12, 70, 560), OFFICE_Y0 + 26]
+    return hostPos('office', mode)
+  }
+  if (mode === 'conga') return polyAt(CONGA_PTS, nowSec / CONGA_S + congaGap(n))
+  if (mode === 'huddle') return [RUG[0], RUG[1] + 10]
+  if (mode === 'lineup') return [tri(10, 150, 650), FLOOR + 228]
+  if (mode === 'wave') return [RUG[0], FLOOR + 236]
+  return hostPos(view)
+}
+
 /** Main's feet position in each view (and office scene). */
 function hostPos(view?: string, mode?: SceneMode): [number, number] {
-  if (view === 'office') return mode === 'standup' ? [352, FLOOR + 24] : [705, FLOOR + 96]
+  if (view === 'office') return mode === 'standup' ? [352, FLOOR + 24] : [636, OFFICE_Y0 - 22]
   if (view === 'beach') return [W / 2, FLOOR - 12]
   if (view === 'campfire') return [W / 2, FLOOR + 62]
   return [W / 2, FLOOR + 18]
@@ -866,7 +904,7 @@ function scenePositions(list: Mii[], scene: Scene | undefined, epochMs: number, 
 const OFFICE_MODES: SceneMode[] = ['wander', 'coffee', 'standup', 'pizza', 'crunch', 'dance', 'party', 'jump', 'wave', 'spin', 'nap']
 const OFFICE_STAND: SceneMode[] = ['coffee', 'standup', 'pizza']
 const COOLER: [number, number] = [580, FLOOR + 6]
-const PIZZA: [number, number] = [300, FLOOR + 160]
+const PIZZA: [number, number] = [300, FLOOR + 175]
 
 /** Where a worker stands for an office get-together (feet position). */
 function officeStandPos(mode: SceneMode, i: number, n: number): [number, number] {
@@ -894,23 +932,35 @@ function officePos(mode: SceneMode, i: number, n: number): [number, number] {
   return OFFICE_STAND.includes(mode) ? officeStandPos(mode, i, n) : deskSlot(i, n)
 }
 
+const OFFICE_ROW = 140
+const OFFICE_Y0 = FLOOR + 142
+
+function officeCols(n: number): number {
+  return n <= 2 ? Math.max(1, n) : n <= 6 ? 3 - (n <= 4 ? 1 : 0) : n <= 12 ? 3 : 4
+}
+
 /** A worker's seat (feet position): rows back to front, the glass corner office kept clear. */
 function deskSlot(i: number, n: number): [number, number] {
-  const rows = Math.min(3, Math.max(1, Math.ceil(n / 4)))
-  const cols = Math.max(1, Math.ceil(n / rows))
+  const cols = officeCols(n)
   const row = Math.floor(i / cols)
   const inRow = Math.min(cols, n - row * cols)
   const col = i - row * cols
-  const left = 30
-  const right = 560
-  const pitch = Math.min(165, (right - left) / Math.max(1, inRow))
+  const left = 36
+  const right = 580
+  const pitch = Math.min(270, (right - left) / cols)
   const span = pitch * inRow
-  const x = left + (right - left - span) / 2 + pitch * (col + 0.5)
-  const y = FLOOR + 84 + row * 86 + (3 - rows) * 30
-  return [x, y]
+  // the worker sits at the left of their desk; the monitor fills the right
+  const x = left + (right - left - span) / 2 + pitch * col + Math.min(46, pitch * 0.22)
+  return [x, OFFICE_Y0 + row * OFFICE_ROW]
 }
 
-function officeRoomSvg(): string {
+/** The office canvas height: as tall as its rows need (never shorter than the other rooms). */
+function officeHeight(n: number): number {
+  const rows = Math.max(1, Math.ceil(Math.max(1, n) / officeCols(n)))
+  return Math.max(H, OFFICE_Y0 + (rows - 1) * OFFICE_ROW + 40)
+}
+
+function officeRoomSvg(hh: number = H): string {
   const sky = Array.from({ length: 9 }, (_, k) => {
     const x = 8 + k * 15
     const h = 30 + ((k * 37) % 45)
@@ -928,7 +978,7 @@ function officeRoomSvg(): string {
   </defs>
   <rect width="${W}" height="${FLOOR}" fill="url(#owall)"/>
   <rect y="${FLOOR - 10}" width="${W}" height="10" fill="#c3ccd8"/>
-  <rect y="${FLOOR}" width="${W}" height="${H - FLOOR}" fill="url(#ocarpet)"/>
+  <rect y="${FLOOR}" width="${W}" height="${hh - FLOOR}" fill="url(#ocarpet)"/>
   ${[120, 400, 680].map(x => `<rect x="${x - 40}" y="0" width="80" height="6" rx="3" fill="#fff"/><rect x="${x - 40}" y="6" width="80" height="2" fill="#fff8d6" opacity=".9"/>`).join('')}
   ${win(28)}${win(196)}
   <!-- whiteboard -->
@@ -941,10 +991,10 @@ function officeRoomSvg(): string {
   <g transform="translate(560 64)"><circle r="18" fill="#fff" stroke="#9aa5b4" stroke-width="3"/><line y2="-10" stroke="#333" stroke-width="2.5" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="60s" repeatCount="indefinite"/></line><line y2="-7" stroke="#333" stroke-width="3" stroke-linecap="round" transform="rotate(200)"/></g>
   <!-- glass corner office (Main) -->
   <g transform="translate(612 ${FLOOR - 128})">
-    <rect width="186" height="${H - FLOOR + 128}" fill="#cfe3f5" opacity=".35"/>
-    <path d="M0 0V${H - FLOOR + 128}" stroke="#9fb6cc" stroke-width="4"/>
+    <rect width="186" height="${hh - FLOOR + 128}" fill="#cfe3f5" opacity=".35"/>
+    <path d="M0 0V${hh - FLOOR + 128}" stroke="#9fb6cc" stroke-width="4"/>
     <path d="M0 0H186" stroke="#9fb6cc" stroke-width="4"/>
-    <rect x="14" y="10" width="80" height="16" rx="3" fill="#fff" opacity=".9"/><text x="54" y="22" text-anchor="middle" font-size="9" font-weight="700" fill="#d97757" font-family="ui-rounded,system-ui,sans-serif">MAIN AGENT</text>
+    <rect x="14" y="10" width="80" height="16" rx="3" fill="#fff" opacity=".9"/><text x="54" y="22" text-anchor="middle" font-size="9" font-weight="700" fill="#c99a06" font-family="ui-rounded,system-ui,sans-serif">★ BOSS</text>
   </g>
   <!-- water cooler + plant -->
   <g transform="translate(580 ${FLOOR + 6})"><rect x="-10" y="-6" width="20" height="40" rx="3" fill="#e9ecef"/><rect x="-8" y="-30" width="16" height="26" rx="6" fill="#74c0fc" opacity=".85"/></g>
@@ -956,47 +1006,61 @@ function chairSvg(): string {
   return `<rect x="-20" y="-66" width="40" height="44" rx="10" fill="#343a40"/><rect x="-3" y="-22" width="6" height="16" fill="#495057"/><ellipse cx="0" cy="-4" rx="18" ry="4" fill="#212529" opacity=".5"/>`
 }
 
-const MON_W = 80
-const MON_H = 48
+const MON_W = 136
+const MON_H = 86
 
 /** Desk, monitor and keyboard in front of a seated worker; the monitor shows what they're doing. */
-function deskSvg(state: 'running' | 'done' | 'idle', accent: string, seed: number, sc?: Screen): string {
-  const mono = 'font-family="ui-monospace,Menlo,monospace"'
+function deskSvg(state: 'running' | 'done' | 'idle', accent: string, seed: number, sc?: Screen, name?: string): string {
+  const mono = 'font-family="ui-monospace,SFMono-Regular,Menlo,monospace"'
   const sans = 'font-family="ui-rounded,-apple-system,system-ui,sans-serif"'
+  const head = (bg: string, label: string) =>
+    `<rect width="${MON_W}" height="15" fill="${bg}"/>` +
+    `<text x="5" y="11" font-size="9" font-weight="800" ${sans} fill="#fff">${esc(clip(name ?? '', 12))}</text>` +
+    `<text x="${MON_W - 5}" y="11" text-anchor="end" font-size="8.5" font-weight="600" ${sans} fill="#fff" opacity=".95">${esc(label)}</text>`
+  const foot = (fill: string) => sc?.stats ? `<text x="5" y="${MON_H - 4}" font-size="7.5" ${sans} fill="${fill}">${esc(clip(sc.stats, 34))}</text>` : ''
   let screen: string
   if (state === 'running') {
-    // faint code scrolling behind the live readout
-    const lines = Array.from({ length: 8 }, (_, k) => `<rect x="${4 + ((k * 7 + seed) % 10)}" y="${16 + k * 5}" width="${14 + ((k * 13 + seed) % 30)}" height="1.6" rx=".8" fill="${['#69db7c', '#74c0fc', '#ffd43b', '#e599f7', '#ffffff'][(k + seed) % 5]}" opacity=".18"/>`).join('')
-    const scroll = `<g>${lines}${lines.replace(/y="(\d+)"/g, (_m, y) => `y="${Number(y) + 40}"`)}<animateTransform attributeName="transform" type="translate" values="0 0;0 -40" dur="${3 + (seed % 5) * 0.4}s" repeatCount="indefinite"/></g>`
-    const title = clip(sc?.title || 'Working', 26)
-    const detail = clip(sc?.detail || '', 20)
-    const text = sc?.text ? wrap(sc.text, 30, 2) : []
-    screen = `<rect width="${MON_W}" height="${MON_H}" rx="2" fill="#141b26"/>
+    const lines = Array.from({ length: 10 }, (_, k) => `<rect x="${6 + ((k * 7 + seed) % 14)}" y="${20 + k * 7}" width="${20 + ((k * 13 + seed) % 50)}" height="2" rx="1" fill="${['#69db7c', '#74c0fc', '#ffd43b', '#e599f7', '#ffffff'][(k + seed) % 5]}" opacity=".1"/>`).join('')
+    const scroll = `<g>${lines}${lines.replace(/y="(\d+)"/g, (_m, y) => `y="${Number(y) + 70}"`)}<animateTransform attributeName="transform" type="translate" values="0 0;0 -70" dur="${4 + (seed % 5) * 0.4}s" repeatCount="indefinite"/></g>`
+    const title = clip(sc?.title || 'Working', 22)
+    const detail = clip(sc?.detail || '', 21)
+    const text = sc?.text ? wrap(sc.text, 27, 3) : []
+    screen = `<rect width="${MON_W}" height="${MON_H}" rx="3" fill="#121821"/>
       <g clip-path="url(#oscreen)">${scroll}
-        <rect width="${MON_W}" height="10" fill="${accent}" opacity=".9"/>
-        <text x="3" y="7.3" font-size="5.6" font-weight="700" ${sans} fill="#fff">${esc(title)}</text>
-        ${detail ? `<text x="3" y="19" font-size="6" ${mono} fill="#8ce99a">$ ${esc(detail)}<tspan fill="#8ce99a">▍<animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></tspan></text>` : `<text x="3" y="19" font-size="6" ${mono} fill="#8ce99a">▍<animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></text>`}
-        ${text.map((s, k) => `<text x="3" y="${30 + k * 7}" font-size="5.2" ${sans} fill="#ced4da">${esc(s)}</text>`).join('')}
+        ${head(accent, '● ' + title)}
+        <rect x="3" y="19" width="${MON_W - 6}" height="14" rx="2" fill="#0b2b1a" opacity=".9"/>
+        <text x="7" y="29.5" font-size="9" ${mono} fill="#8ce99a">$ ${esc(detail)}<tspan>▍<animate attributeName="opacity" values="1;0;1" dur="1s" repeatCount="indefinite"/></tspan></text>
+        ${text.map((s, k) => `<text x="5" y="${45 + k * 10.5}" font-size="8.5" ${sans} fill="#e9ecef">${esc(s)}</text>`).join('')}
+        ${foot('#868e96')}
       </g>`
   } else if (state === 'done') {
-    const title = clip(sc?.title || 'Finished', 26)
-    const text = sc?.text ? wrap(sc.text, 30, 3) : []
-    screen = `<rect width="${MON_W}" height="${MON_H}" rx="2" fill="#ebfbee"/>
+    const title = clip(sc?.title || 'Finished', 22)
+    const text = sc?.text ? wrap(sc.text, 27, 4) : []
+    screen = `<rect width="${MON_W}" height="${MON_H}" rx="3" fill="#ebfbee"/>
       <g clip-path="url(#oscreen)">
-        <rect width="${MON_W}" height="10" fill="#37b24d"/>
-        <text x="3" y="7.3" font-size="5.6" font-weight="700" ${sans} fill="#fff">✓ Done · ${esc(title)}</text>
-        ${text.map((s, k) => `<text x="3" y="${19 + k * 7}" font-size="5.2" ${sans} fill="#2b8a3e">${esc(s)}</text>`).join('')}
+        ${head('#2f9e44', '✓ Done')}
+        <text x="5" y="28" font-size="8.5" font-weight="700" ${sans} fill="#2b8a3e">${esc(title)}</text>
+        ${text.map((s, k) => `<text x="5" y="${40 + k * 10.5}" font-size="8.5" ${sans} fill="#2b8a3e">${esc(s)}</text>`).join('')}
+        ${foot('#2b8a3e')}
       </g>`
   } else {
-    screen = `<rect width="${MON_W}" height="${MON_H}" rx="2" fill="#25262b"/><circle cx="40" cy="24" r="5" fill="${accent}" opacity=".6"><animate attributeName="cx" values="8;72;8" dur="7s" repeatCount="indefinite"/><animate attributeName="cy" values="8;40;8" dur="4.3s" repeatCount="indefinite"/></circle><text x="40" y="44" text-anchor="middle" font-size="5" ${sans} fill="#868e96">idle</text>`
+    const text = sc?.text ? wrap(sc.text, 27, 2) : []
+    screen = `<rect width="${MON_W}" height="${MON_H}" rx="3" fill="#1f2024"/>
+      <g clip-path="url(#oscreen)">
+        ${head('#495057', 'Waiting')}
+        <circle cx="${MON_W / 2}" cy="50" r="7" fill="${accent}" opacity=".5"><animate attributeName="cx" values="12;${MON_W - 12};12" dur="9s" repeatCount="indefinite"/><animate attributeName="cy" values="24;${MON_H - 10};24" dur="5.3s" repeatCount="indefinite"/></circle>
+        ${text.map((s, k) => `<text x="5" y="${30 + k * 10.5}" font-size="8.5" ${sans} fill="#868e96">${esc(s)}</text>`).join('')}
+      </g>`
   }
+  // the worker sits at x=0; the desk runs right under the monitor
+  const mx = 24
   return `
-    <rect x="-50" y="-34" width="148" height="10" rx="3" fill="#c49466"/>
-    <rect x="-46" y="-24" width="140" height="26" rx="2" fill="#a87a4f"/>
-    <rect x="-40" y="-20" width="128" height="2" fill="#8c623d" opacity=".6"/>
-    <g transform="translate(16 -${MON_H + 44})"><rect x="-2.5" y="-2.5" width="${MON_W + 5}" height="${MON_H + 5}" rx="3.5" fill="#2f3542"/>${screen}<rect x="${MON_W / 2 - 3}" y="${MON_H + 2}" width="6" height="8" fill="#2f3542"/><rect x="${MON_W / 2 - 11}" y="${MON_H + 9}" width="22" height="3" rx="1.5" fill="#2f3542"/></g>
-    <rect x="-22" y="-37" width="30" height="5" rx="1.5" fill="#dee2e6"/>
-    <circle cx="-36" cy="-38" r="5" fill="#fff" stroke="#ced4da"/><path d="M-31 -39q4 0 3 3" stroke="#ced4da" fill="none"/>`
+    <rect x="-46" y="-34" width="${mx + MON_W + 54}" height="10" rx="3" fill="#c49466"/>
+    <rect x="-42" y="-24" width="${mx + MON_W + 46}" height="26" rx="2" fill="#a87a4f"/>
+    <rect x="-36" y="-20" width="${mx + MON_W + 34}" height="2" fill="#8c623d" opacity=".6"/>
+    <g transform="translate(${mx} -${MON_H + 48})"><rect x="-3.5" y="-3.5" width="${MON_W + 7}" height="${MON_H + 7}" rx="5" fill="#2f3542"/>${screen}<rect x="${MON_W / 2 - 4}" y="${MON_H + 3}" width="8" height="10" fill="#2f3542"/><rect x="${MON_W / 2 - 16}" y="${MON_H + 11}" width="32" height="4" rx="2" fill="#2f3542"/></g>
+    <rect x="-18" y="-37" width="34" height="5" rx="1.5" fill="#dee2e6"/>
+    <circle cx="-34" cy="-38" r="5" fill="#fff" stroke="#ced4da"/><path d="M-29 -39q4 0 3 3" stroke="#ced4da" fill="none"/>`
 }
 
 function restSpot(id: string): [number, number] {
@@ -1005,12 +1069,13 @@ function restSpot(id: string): [number, number] {
 }
 
 function officeSceneSvg(list: Mii[], host: string, nowSec: number, compact: boolean, nowMs: number, selected: string | undefined, hostCard: Card | undefined, scene: Scene): string {
-  const parts: string[] = [officeRoomSvg()]
+  const hh = officeHeight(list.length)
+  const parts: string[] = [officeRoomSvg(hh)]
   const mode: SceneMode = OFFICE_MODES.includes(scene.mode) ? scene.mode : 'wander'
   const prev: SceneMode = OFFICE_MODES.includes(scene.prev) ? scene.prev : 'wander'
   const standing = OFFICE_STAND.includes(mode)
   const since = (nowMs - scene.at) / 1000
-  if (mode === 'party') parts.push(partySvg())
+  if (mode === 'party') parts.push(partySvg(hh))
   const stage = stageOrder(list)
   const n = stage.length
   const bubbles: string[] = []
@@ -1023,30 +1088,35 @@ function officeSceneSvg(list: Mii[], host: string, nowSec: number, compact: bool
       : ''
   const prop = mode === 'coffee' ? MUG : mode === 'pizza' ? SLICE : ''
 
-  // Main: at the corner-office desk, or presenting at the whiteboard for the stand-up
-  const hostLook: Look = { skin: '#f6cfa7', hair: '#d97757', shirt: '#d97757', pants: '#495057', style: 1, glasses: true }
+  // The boss (Main): at the corner-office desk; presenting at the stand-up, at the cooler for coffee,
+  // at the head of the pizza table, or pacing the aisle at crunch time.
   const deskPos = hostPos('office')
-  const [hx, hy] = hostPos('office', mode)
+  const [hx, hy] = bossPos('office', mode, nowSec, n)
   const hostScreen = hostCard ? { title: hostCard.bar, detail: '', text: hostCard.text } : undefined
   const hostDeskState = hostCard?.state === 'running' ? 'running' : 'done'
-  if (mode === 'standup') {
-    parts.push(`<g transform="translate(${deskPos[0]} ${deskPos[1]})">${chairSvg()}${deskSvg(hostDeskState, '#d97757', 3, hostScreen)}</g>`)
+  const bossUp = mode === 'standup' || mode === 'coffee' || mode === 'pizza' || mode === 'crunch'
+  const bossRing = selected === '__host__' ? ring : ''
+  const pacing = mode === 'crunch'
+    ? `<animateMotion path="M70 ${OFFICE_Y0 + 26} L560 ${OFFICE_Y0 + 26} L70 ${OFFICE_Y0 + 26}" dur="12s" begin="${(-nowSec).toFixed(2)}s" repeatCount="indefinite"/>`
+    : ''
+  const bossGlide = !pacing && (bossUp || OFFICE_STAND.includes(prev)) ? glideFrom([hx, hy], bossPos('office', prev === 'crunch' ? 'wander' : prev, nowSec, n)) : ''
+  const placeBoss = (inner: string) => pacing ? `<g>${pacing}${inner}</g>` : `<g transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)})"><g>${bossGlide}${inner}</g></g>`
+  let bossStanding = ''
+  if (bossUp) {
+    parts.push(`<g transform="translate(${deskPos[0]} ${deskPos[1]})">${chairSvg()}${deskSvg(hostDeskState, BOSS_GOLD, 3, hostScreen, 'Boss')}</g>`)
+    const act: Act = mode === 'coffee' || mode === 'pizza' ? 'stand' : 'point'
+    const hold = mode === 'coffee' ? MUG : mode === 'pizza' ? SLICE : ''
+    bossStanding = placeBoss(bossRing + bossSvg('walking', act, hold) + bossTag(18))
   } else {
-    const hostAct: Act | undefined = actOf[mode] ?? (mode === 'crunch' ? 'crunch' : hostCard?.state === 'running' ? 'type' : 'stand')
-    parts.push(`<g transform="translate(${hx} ${hy})">${selected === '__host__' ? ring : ''}${chairSvg()}${avatarSvg(hostLook, mode === 'nap' ? 'resting' : 'walking', 0.3, { stride: 0.55, bobH: 2, act: mode === 'nap' ? undefined : hostAct })}${mode === 'crunch' ? SWEAT : ''}${deskSvg(hostDeskState, '#d97757', 3, hostScreen)}${nameTag('Main', '#d97757').replace('translate(0 14)', 'translate(0 -10)')}</g>`)
+    const hostAct: Act | undefined = mode === 'nap' ? undefined : actOf[mode] ?? (hostCard?.state === 'running' ? 'type' : 'stand')
+    parts.push(`<g transform="translate(${hx} ${hy})">${bossRing}${chairSvg()}${bossSvg(mode === 'nap' ? 'resting' : 'walking', hostAct)}${deskSvg(hostDeskState, BOSS_GOLD, 3, hostScreen, 'Boss')}${bossTag(-10)}</g>`)
   }
-  const hostGlide = mode === 'standup' || prev === 'standup' ? glideFrom([hx, hy], hostPos('office', prev)) : ''
-  const hostBubble = compact ? '' : hostCard ? cardBubbleSvg(hostCard, '#d97757', -10) : bubbleSvg(host, host ? '' : 'Coordinating…', '#d97757', -10)
-  if (hostBubble) {
-    const g = `<g transform="translate(${hx} ${hy})"><g>${hostGlide}${hostBubble}</g></g>`
-    if (hostCard && !hostCard.compact) top = g
-    else bubbles.push(g)
-  }
+  const hostBubble = compact || !hostCard || hostCard.compact ? '' : cardBubbleSvg(hostCard, BOSS_GOLD, bossUp ? 6 : -10)
+  if (hostBubble) top = placeBoss(hostBubble)
 
   // desks, back row first so nearer desks overlap farther ones
   const seats = stage.map((m, i) => ({ m, i, pos: deskSlot(i, n) })).sort((a, b) => a.pos[1] - b.pos[1])
   const people: { y: number; svg: string }[] = []
-  let pills = 0
   for (const { m, i, pos } of seats) {
     const [dx, dy] = pos
     const l = lookFor(m.id)
@@ -1065,31 +1135,29 @@ function officeSceneSvg(list: Mii[], host: string, nowSec: number, compact: bool
     const glide = glideFrom(to, officePos(prev, i, n))
     if (standing) {
       // the desk stays, its monitor still showing the work; the worker stands elsewhere
-      parts.push(`<g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)})">${chairSvg()}${deskSvg(state, l.shirt, hash(m.id) % 97, m.screen)}</g>`)
+      parts.push(`<g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)})">${chairSvg()}${deskSvg(state, l.shirt, hash(m.id) % 97, m.screen, m.name)}</g>`)
       people.push({ y: to[1], svg: `<g transform="translate(${to[0].toFixed(1)} ${to[1].toFixed(1)})"><g>${glide}${sel}${avatar}${nameTag(m.name, l.shirt)}</g></g>` })
     } else {
-      parts.push(`<g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)})"><g>${glide}${sel}${chairSvg()}${avatar}</g>${deskSvg(state, l.shirt, hash(m.id) % 97, m.screen)}${tagSeat}</g>`)
+      parts.push(`<g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)})"><g>${glide}${sel}${chairSvg()}${avatar}</g>${deskSvg(state, l.shirt, hash(m.id) % 97, m.screen, m.name)}${tagSeat}</g>`)
     }
-    if (compact) continue
-    const isPill = !!(m.card && m.card.compact)
-    const lift = isPill ? (pills++ % 2) * 18 : 0
-    const bubble = m.card ? cardBubbleSvg(m.card, l.shirt, lift + (standing ? 0 : 8)) : bubbleSvg(m.mood === 'done' ? 'Finished!' : m.tool, m.label, l.shirt, lift + 8)
+    if (compact || !m.card || m.card.compact) continue
+    const bubble = cardBubbleSvg(m.card, l.shirt, standing ? 0 : 8)
     const g = `<g transform="translate(${to[0].toFixed(1)} ${to[1].toFixed(1)})"><g>${glide}${bubble}</g></g>`
     if (m.card && !m.card.compact) top = top + g
     else bubbles.push(g)
   }
   if (standing) {
     if (mode === 'pizza') people.push({ y: PIZZA[1], svg: pizzaTableSvg(PIZZA[0], PIZZA[1]) })
-    if (mode === 'standup') people.push({ y: hy, svg: `<g transform="translate(${hx} ${hy})"><g>${hostGlide}${selected === '__host__' ? ring : ''}${avatarSvg(hostLook, 'walking', 0.3, { stride: 0.55, bobH: 2, act: 'point' })}${nameTag('Main', '#d97757')}</g></g>` })
+    if (bossStanding && mode !== 'crunch') people.push({ y: hy, svg: bossStanding })
     people.sort((a, b) => a.y - b.y)
     parts.push(...people.map(p => p.svg))
   }
-  if (mode === 'crunch') parts.push(crunchSvg())
+  if (mode === 'crunch') parts.push(bossStanding, crunchSvg(hh))
   if (n === 0) {
     parts.push(`<text x="320" y="${FLOOR + 150}" text-anchor="middle" font-size="15" fill="#495057" font-family="ui-rounded,system-ui,sans-serif">The office is empty — subagents clock in when spawned.</text>`)
   }
   parts.push(...bubbles, top)
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${parts.join('')}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${hh}" width="${W}" height="${hh}">${parts.join('')}</svg>`
 }
 
 function sceneSvg(list: Mii[], host: string, nowSec: number, compact: boolean, nowMs: number = Date.now(), selected?: string, hostCard?: Card, scene?: Scene): string {
@@ -1100,34 +1168,62 @@ function sceneSvg(list: Mii[], host: string, nowSec: number, compact: boolean, n
   const extra = view === 'space' ? HELMET : view === 'beach' ? SHADES : ''
   const parts: string[] = [view === 'beach' ? beachRoomSvg() : view === 'campfire' ? campRoomSvg() : view === 'space' ? spaceRoomSvg() : roomSvg()]
 
-  // Main: the desk (lounge), the lifeguard tower (beach), the storyteller's spot (campfire), mission control (space)
-  const hostLook: Look = { skin: '#f6cfa7', hair: '#d97757', shirt: '#d97757', pants: '#495057', style: 1, glasses: true }
+  // The boss (Main): at their post — the desk (lounge), the lifeguard tower (beach), the fireside (campfire),
+  // mission control (space) — or, for conga/huddle/line-up/wave, out on the floor running the show.
+  const n = list.length
+  const away = BOSS_AWAY.includes(eff)
   const [hx, hy] = hostPos(view)
-  const hostRing = selected === '__host__' ? `<ellipse cx="${hx}" cy="${hy}" rx="26" ry="8" fill="none" stroke="#ffd43b" stroke-width="3"/>` : ''
-  const hostBody: { y: number; svg: string }[] = []
-  if (view === 'beach') {
-    parts.push(lifeguardSvg(), hostRing)
-    parts.push(`<g transform="translate(${hx} ${hy})">${avatarSvg(hostLook, 'walking', 0.3, { stride: 0.55, bobH: 2, act: 'stand' })}${SHADES}${nameTag('Main', '#d97757').replace('translate(0 14)', 'translate(0 -100)')}</g>`)
-  } else if (view === 'campfire') {
-    hostBody.push({ y: hy, svg: `${hostRing}<g transform="translate(${hx} ${hy})">${avatarSvg(hostLook, 'walking', 0.3, { stride: 0.55, bobH: 2, act: 'point' })}${nameTag('Main', '#d97757')}</g>` })
-  } else if (view === 'space') {
-    parts.push(hostRing, `<g transform="translate(${hx} ${hy})">${avatarSvg(hostLook, 'walking', 0.3, { stride: 0.55, bobH: 2, act: hostCard?.state === 'running' ? 'type' : 'stand' })}${HELMET}</g>`, consoleSvg())
-    parts.push(`<g transform="translate(${hx} ${hy})">${nameTag('Main', '#d97757').replace('translate(0 14)', 'translate(0 44)')}</g>`)
-  } else {
-    parts.push(hostRing, `<g transform="translate(${hx} ${hy})">${avatarSvg(hostLook, 'resting', 0.3).replace(/<path d="M-9 -57[^>]*\/>/, '<g fill="#2b1d14"><circle cx="-6.5" cy="-57" r="2"/><circle cx="6.5" cy="-57" r="2"/></g>').replace(/<text[^]*?<\/text>/, '')}</g>`)
-    parts.push(hostDesk())
-    parts.push(`<g transform="translate(${hx} ${hy})">${nameTag('Main', '#d97757').replace('translate(0 14)', 'translate(0 44)')}</g>`)
+  const [bx, by] = bossPos(view, eff, nowSec, n)
+  const working = hostCard?.state === 'running'
+  const bossAct: Act | undefined =
+    eff === 'nap' ? undefined
+    : eff === 'dance' || eff === 'party' ? 'dance'
+    : eff === 'jump' ? 'jump'
+    : eff === 'spin' ? 'spin'
+    : eff === 'huddle' ? 'cheer'
+    : eff === 'wave' || eff === 'lineup' ? 'point'
+    : eff === 'conga' ? undefined
+    : view === 'campfire' ? 'point'
+    : working && (view === 'lounge' || view === 'space') ? 'type'
+    : 'stand'
+  const bossMood: Mii['mood'] = eff === 'nap' ? 'resting' : 'walking'
+  const gear = view === 'space' ? HELMET : view === 'beach' ? SHADES : ''
+  const bossRing = selected === '__host__' ? `<ellipse cx="0" cy="0" rx="28" ry="9" fill="none" stroke="#ffd43b" stroke-width="3"><animate attributeName="stroke-opacity" values="1;.35;1" dur="1.2s" repeatCount="indefinite"/></ellipse>` : ''
+  // a moving boss (conga leader, line inspector) shares one motion with their bubble
+  let bossMotion = ''
+  if (eff === 'conga') {
+    const d = 'M' + CONGA_PTS.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L')
+    bossMotion = `<animateMotion path="${d}" dur="${CONGA_S}s" begin="${(-(nowSec + congaGap(n) * CONGA_S)).toFixed(2)}s" repeatCount="indefinite" calcMode="paced"/>`
+  } else if (eff === 'lineup') {
+    bossMotion = `<animateMotion path="M150 ${FLOOR + 228} L650 ${FLOOR + 228} L150 ${FLOOR + 228}" dur="10s" begin="${(-nowSec).toFixed(2)}s" repeatCount="indefinite"/>`
   }
+  const place = (inner: string) => bossMotion ? `<g>${bossMotion}${inner}</g>` : `<g transform="translate(${bx.toFixed(1)} ${by.toFixed(1)})">${inner}</g>`
+  const boss = bossSvg(bossMood, bossAct, gear)
+  const hostBody: { y: number; svg: string }[] = []
+  const tagAt = view === 'beach' && !away ? -112 : view === 'space' || (view === 'lounge' && !away) ? 44 : 14
+  if (!away) {
+    if (view === 'beach') parts.push(lifeguardSvg(), place(bossRing + boss + bossTag(tagAt)))
+    else if (view === 'campfire') hostBody.push({ y: hy, svg: place(bossRing + boss + bossTag(tagAt)) })
+    else if (view === 'space') parts.push(place(bossRing + boss), consoleSvg(), place(bossTag(tagAt)))
+    else parts.push(place(bossRing + boss), hostDesk(), place(bossTag(tagAt)))
+  } else {
+    // the post stands empty while the boss is out on the floor
+    if (view === 'beach') parts.push(lifeguardSvg())
+    else if (view === 'space') parts.push(consoleSvg())
+    else if (view === 'lounge') parts.push(hostDesk())
+    hostBody.push({ y: bossMotion ? 0 : by, svg: place(bossRing + boss + bossTag(14)) })
+  }
+  void hx
   // Two layers: every body first, then every bubble, so no card hides a character.
   // A bubble's group repeats its body's placement and motion, so it tracks it exactly.
   const bodies: { y: number; svg: string }[] = [...hostBody]
   if (view === 'campfire') bodies.push({ y: CAMPFIRE[1], svg: fireSvg() })
   const bubbles: string[] = []
   let top = ''
-  const hostLift = view === 'beach' ? 14 : -6
-  const hostBubble = compact ? '' : hostCard ? cardBubbleSvg(hostCard, '#d97757', hostLift) : bubbleSvg(host, host ? '' : 'Coordinating…', '#d97757', hostLift)
+  const hostLift = view === 'beach' && !away ? 26 : 4
+  const hostBubble = compact ? '' : hostCard ? cardBubbleSvg(hostCard, BOSS_GOLD, hostLift) : bubbleSvg(host, host ? '' : 'Coordinating…', BOSS_GOLD, hostLift)
   if (hostBubble) {
-    const g = `<g transform="translate(${hx} ${hy})">${hostBubble}</g>`
+    const g = place(hostBubble)
     if (hostCard && !hostCard.compact) top = g
     else bubbles.push(g)
   }

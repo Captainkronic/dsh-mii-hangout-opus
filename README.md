@@ -7,14 +7,19 @@ subagents into little animated characters, so you can watch your agents work.
 
 - **Five settings**, picked from the top row:
   - 🛋 **Lounge**: subagents wander the rug while Main works at the desk.
-  - 🏢 **Office**: each subagent works at a desk. Its monitor shows the live activity, the exact
-    command, file or query, and its latest message. Main has a glass corner office.
+  - 🏢 **Office**: each subagent works at a desk with a large monitor. The monitor shows its name
+    and live activity, the exact command, file or query, its latest message, its time on task and
+    its tool-call count. Click a monitor to open that worker's chat. The office grows taller as more
+    agents arrive.
   - 🏖 **Beach**: sunglasses, waves, umbrellas and towels, with Main in the lifeguard tower.
     Finished agents walk into the sea.
   - 🔥 **Campfire**: everyone sits round a crackling fire toasting marshmallows under the stars,
     while Main tells the story. Finished agents head to their tent.
   - 🚀 **Space**: helmet-wearing agents float in zero-G past a planet window, with Main at
     mission control. Finished agents leave by the airlock.
+- **Main is the boss** in every setting and scene: a navy suit with a red tie, a size up, and a gold
+  ★ Boss tag. The boss leads the conga, gives the huddle's pep talk, inspects the line-up, conducts
+  the wave, presents the stand-up, joins coffee and pizza, and paces the aisle at crunch time.
 - **Bubbles that mirror the Tasks pane.** Each character carries the same card the Tasks pane shows:
   kind badges, node name, newest text and the status bar (using DSH's own chat wording). Bubbles
   stay collapsed as one-line pills until you click a character.
