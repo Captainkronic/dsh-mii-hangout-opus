@@ -5,9 +5,16 @@ subagents into little animated characters, so you can watch your agents work.
 
 ## What it does
 
-- **Two rooms.** A cosy **Lounge** where subagents wander the rug, and an **Office** where each one
-  works at a desk. Each office monitor shows the agent's live activity, the exact command, file or
-  query it's working on, and its latest message.
+- **Five settings**, picked from the top row:
+  - 🛋 **Lounge**: subagents wander the rug while Main works at the desk.
+  - 🏢 **Office**: each subagent works at a desk. Its monitor shows the live activity, the exact
+    command, file or query, and its latest message. Main has a glass corner office.
+  - 🏖 **Beach**: sunglasses, waves, umbrellas and towels, with Main in the lifeguard tower.
+    Finished agents walk into the sea.
+  - 🔥 **Campfire**: everyone sits round a crackling fire toasting marshmallows under the stars,
+    while Main tells the story. Finished agents head to their tent.
+  - 🚀 **Space**: helmet-wearing agents float in zero-G past a planet window, with Main at
+    mission control. Finished agents leave by the airlock.
 - **Bubbles that mirror the Tasks pane.** Each character carries the same card the Tasks pane shows:
   kind badges, node name, newest text and the status bar (using DSH's own chat wording). Bubbles
   stay collapsed as one-line pills until you click a character.
@@ -15,9 +22,14 @@ subagents into little animated characters, so you can watch your agents work.
   thinking), with an **Open in chat ↗** jump to the subagent's conversation.
 - **"Right now" summary** of the conversation under the room: a headline, counts, Main's latest
   message and a row per subagent.
-- **Scenes you can conduct:** Wander/Work, Dance, Party (disco ball and lights), Line up, Jump,
-  Stadium wave, Conga, Huddle, Spin and Nap. The characters glide into formation, finished agents
-  join in until you return to Wander, and then they wave and walk out the door.
+- **Scenes you can conduct** from the second row (what's offered depends on the setting):
+  - Everywhere: Dance, Party (disco ball and lights), Jump, Stadium wave, Spin and Nap.
+  - Open-floor settings: Line up, Conga and Huddle.
+  - Office only: ☕ Coffee break at the water cooler, 📊 Stand-up at the whiteboard with Main
+    presenting, 🍕 Pizza party, and 🔥 Crunch time (red alert, a DEADLINE banner, frantic typing).
+
+  The characters glide into formation. Finished agents join in until you return to the default,
+  and then they wave and leave.
 
 It only reads data the DSH client already has: the session list, the sidebar's
 `subagents.live` route and, for an opened chat, that session's event stream. It makes no model

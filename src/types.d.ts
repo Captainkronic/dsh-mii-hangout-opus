@@ -30,8 +30,13 @@ export type Card = {
 }
 
 /** A scene the user conducts from the button bar. */
-export type SceneMode = 'wander' | 'dance' | 'party' | 'lineup' | 'jump' | 'wave' | 'conga' | 'huddle' | 'spin' | 'nap'
-export type SceneView = 'lounge' | 'office'
+export type SceneMode =
+  | 'wander' | 'dance' | 'party' | 'lineup' | 'jump' | 'wave' | 'conga' | 'huddle' | 'spin' | 'nap'
+  // office scenes
+  | 'coffee' | 'standup' | 'pizza' | 'crunch'
+  // internal: the campfire's default ring
+  | 'camp'
+export type SceneView = 'lounge' | 'office' | 'beach' | 'campfire' | 'space'
 export type Scene = { mode: SceneMode; prev: SceneMode; at: number; view?: SceneView }
 
 /** An office monitor's content: the activity, its command/file/query, the latest message. */

@@ -6,9 +6,33 @@
     var POLL_MS = 2000
     // The conducted scene survives tab switches and re-renders (module scope, not component state).
     var SCENE = { mode: 'wander', prev: 'wander', at: 0, view: 'lounge' }
-    var VIEWS = [['lounge', '🛋', 'Lounge', 'The hangout room'], ['office', '🏢', 'Office', 'Everyone at their desks']]
+    var VIEWS = [
+      ['lounge', '🛋', 'Lounge', 'The hangout room'],
+      ['office', '🏢', 'Office', 'Everyone at their desks'],
+      ['beach', '🏖', 'Beach', 'Sun, sea and a lifeguard'],
+      ['campfire', '🔥', 'Campfire', 'Stories and marshmallows round the fire'],
+      ['space', '🚀', 'Space', 'Zero-G on the space station']
+    ]
+    // Wander means something different in each setting
+    var WANDER_AS = {
+      lounge: ['🚶', 'Wander', 'Back to strolling around'],
+      office: ['💻', 'Work', 'Everyone back at their desks'],
+      beach: ['🩴', 'Stroll', 'Strolling the sand'],
+      campfire: ['🔥', 'By the fire', 'Sitting round the fire, toasting marshmallows'],
+      space: ['🧑\u200d🚀', 'Float', 'Floating in zero-G']
+    }
+    var OFFICE_ONLY = ['coffee', 'standup', 'pizza', 'crunch']
+    var FLOOR_ONLY = ['lineup', 'conga', 'huddle']
+    function modeAllowed(mode, view) {
+      if (view === 'office') return OFFICE_MODES.indexOf(mode) >= 0
+      return OFFICE_ONLY.indexOf(mode) < 0
+    }
     var MODES = [
       ['wander', '🚶', 'Wander', 'Back to strolling around'],
+      ['coffee', '☕', 'Coffee break', 'Everyone gathers at the water cooler'],
+      ['standup', '📊', 'Stand-up', 'Team stand-up at the whiteboard'],
+      ['pizza', '🍕', 'Pizza party', 'Pizza in the middle of the office'],
+      ['crunch', '🔥', 'Crunch time', 'Red alert: the deadline is in five minutes'],
       ['dance', '🕺', 'Dance', 'Everyone stops and dances'],
       ['party', '🪩', 'Party', 'Disco ball, lights, dance floor'],
       ['lineup', '📏', 'Line up', 'Stand side by side'],
@@ -455,7 +479,7 @@
       }
       function setView(view) {
         if (view === SCENE.view) return
-        var mode = view === 'office' && OFFICE_MODES.indexOf(SCENE.mode) < 0 ? 'wander' : SCENE.mode
+        var mode = modeAllowed(SCENE.mode, view) ? SCENE.mode : 'wander'
         SCENE = { mode: mode, prev: mode, at: 0, view: view }
         setModeState(view + ':' + mode)
       }
@@ -547,7 +571,7 @@
           var d = Math.abs(vx - p.x) + Math.abs(vy - (p.y - 40)) / 2
           if (d < bestD) { bestD = d; best = p.id }
         }
-        var hp = hostPos(SCENE.view)
+        var hp = hostPos(SCENE.view, SCENE.mode)
         if (!best && Math.abs(vx - hp[0]) < 34 && vy > hp[1] - 100 && vy < hp[1] + 40) best = HOST_ID
         if (best) setSelected(best === selected ? null : best)
       }
@@ -595,25 +619,25 @@
         ]),
         title ? h('div', { key: 'ti', style: { padding: '0 2px 6px', opacity: 0.6, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }, title: title }, title) : null,
         err ? h('div', { key: 'er', style: { padding: '0 2px 6px', color: '#e8590c' } }, 'Live feed: ' + err) : null,
-        root ? h('div', { key: 'modes', role: 'toolbar', 'aria-label': 'Scene', style: { display: 'flex', flexWrap: 'nowrap', gap: 4, padding: '0 0 8px', overflowX: 'auto', scrollbarWidth: 'none' } }, [
-          h('div', { key: 'views', role: 'group', 'aria-label': 'View', style: { display: 'inline-flex', flex: '0 0 auto', border: '1px solid rgba(127,127,127,.35)', borderRadius: 999, overflow: 'hidden', marginRight: 4 } }, VIEWS.map(function (v) {
+        root ? h('div', { key: 'views', role: 'toolbar', 'aria-label': 'Setting', style: { display: 'flex', padding: '0 0 6px', overflowX: 'auto', scrollbarWidth: 'none' } },
+          h('div', { role: 'group', 'aria-label': 'Setting', style: { display: 'inline-flex', flex: '0 0 auto', border: '1px solid rgba(127,127,127,.35)', borderRadius: 999, overflow: 'hidden' } }, VIEWS.map(function (v) {
             var on = SCENE.view === v[0]
             return h('button', {
               key: v[0], title: v[3], 'aria-pressed': on, onClick: function () { setView(v[0]) },
               style: { display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 10px', border: 0, cursor: 'pointer', fontSize: 11.5, whiteSpace: 'nowrap', lineHeight: 1.5, color: 'inherit', background: on ? 'rgba(77,171,247,.25)' : 'transparent', fontWeight: on ? 700 : 500 }
             }, [h('span', { key: 'e', 'aria-hidden': true, style: { fontFamily: '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif', fontSize: 13 } }, v[1]), h('span', { key: 'l' }, v[2])])
-          }))
-        ].concat(MODES.filter(function (md) { return SCENE.view !== 'office' || OFFICE_MODES.indexOf(md[0]) >= 0 }).map(function (md) {
+          }))) : null,
+        root ? h('div', { key: 'modes', role: 'toolbar', 'aria-label': 'Scene', style: { display: 'flex', flexWrap: 'nowrap', gap: 4, padding: '0 0 8px', overflowX: 'auto', scrollbarWidth: 'none' } }, [].concat(MODES.filter(function (md) { return modeAllowed(md[0], SCENE.view) }).map(function (md) {
           var on = SCENE.mode === md[0]
           return h('button', {
-            key: md[0], title: md[3], 'aria-pressed': on,
+            key: md[0], title: md[0] === 'wander' ? WANDER_AS[SCENE.view][2] : md[3], 'aria-pressed': on,
             onClick: function () { setMode(md[0]) },
             style: {
               display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 9px', borderRadius: 999, cursor: 'pointer', fontSize: 11.5, whiteSpace: 'nowrap', flex: '0 0 auto', lineHeight: 1.5,
               color: 'inherit', background: on ? 'rgba(255,212,59,.18)' : 'rgba(127,127,127,.10)',
               border: '1px solid ' + (on ? 'rgba(255,212,59,.7)' : 'rgba(127,127,127,.28)'), fontWeight: on ? 700 : 500
             }
-          }, [h('span', { key: 'e', 'aria-hidden': true, style: { fontFamily: '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif', fontSize: 13 } }, SCENE.view === 'office' && md[0] === 'wander' ? '💻' : md[1]), h('span', { key: 'l' }, SCENE.view === 'office' && md[0] === 'wander' ? 'Work' : md[2])])
+          }, [h('span', { key: 'e', 'aria-hidden': true, style: { fontFamily: '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif', fontSize: 13 } }, md[0] === 'wander' ? WANDER_AS[SCENE.view][0] : md[1]), h('span', { key: 'l' }, md[0] === 'wander' ? WANDER_AS[SCENE.view][1] : md[2])])
         }).concat(selected ? [h('button', {
           key: 'collapse', title: 'Collapse every bubble and close the chat', onClick: function () { setSelected(null) },
           style: { display: 'inline-flex', alignItems: 'center', gap: 4, padding: '3px 9px', borderRadius: 999, cursor: 'pointer', fontSize: 11.5, whiteSpace: 'nowrap', flex: '0 0 auto', lineHeight: 1.5, marginLeft: 'auto', color: 'inherit', background: 'transparent', border: '1px dashed rgba(127,127,127,.45)' }
