@@ -5,7 +5,21 @@
 
     var POLL_MS = 2000
     // The conducted scene survives tab switches and re-renders (module scope, not component state).
-    var SCENE = { mode: 'wander', prev: 'wander', at: 0, view: 'lounge' }
+    // at = when the glide into this formation began (0 = no glide); start = when this scene began
+    // (who counts as "in the room" for it); exitFrom = when we returned to Wander from a scene.
+    var STORE_KEY = 'mii-hangout-opus:scene'
+    var SCENE = loadScene()
+    function loadScene() {
+      var s = { mode: 'wander', prev: 'wander', at: 0, view: 'lounge', start: 0, exitFrom: 0 }
+      try {
+        var j = JSON.parse((typeof localStorage !== 'undefined' && localStorage.getItem(STORE_KEY)) || 'null')
+        if (j && typeof j.view === 'string' && typeof j.mode === 'string') { s.view = j.view; s.mode = j.mode; s.prev = j.mode; s.start = Date.now() }
+      } catch (e) { /* storage blocked */ }
+      return s
+    }
+    function saveScene() {
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem(STORE_KEY, JSON.stringify({ view: SCENE.view, mode: SCENE.mode })) } catch (e) { /* storage blocked */ }
+    }
     var VIEWS = [
       ['lounge', '🛋', 'Lounge', 'The hangout room'],
       ['office', '🏢', 'Office', 'Everyone at their desks'],
@@ -43,6 +57,8 @@
       ['spin', '🌀', 'Spin', 'Pirouettes on the spot'],
       ['nap', '😴', 'Nap', 'Everyone dozes off']
     ]
+    if (!VIEWS.some(function (v) { return v[0] === SCENE.view })) SCENE.view = 'lounge'
+    if (!MODES.some(function (m) { return m[0] === SCENE.mode }) || !modeAllowed(SCENE.mode, SCENE.view)) { SCENE.mode = 'wander'; SCENE.prev = 'wander' }
     var RECENT_MS = 3 * 60 * 1000
     var EPOCH = Date.now()
     var SIDE_PREFIX = 'Side: '
@@ -232,7 +248,8 @@
       var bar = showWord ? STATE_WORD[state] + (activity ? sepT() + activity : '') : activity
       var badges = [kind]
       if (mode && MODE_WORD[mode]) badges.push(MODE_WORD[mode])
-      return { badges: badges, title: flatten(title) || 'Untitled', text: flatten(view && view.text), state: state, bar: bar }
+      var kind = state === 'running' ? (summary && summary.running) || 'thinking' : 'done'
+      return { badges: badges, title: flatten(title) || 'Untitled', text: flatten(view && view.text), state: state, bar: bar, kind: kind }
     }
 
     function activityLine(view) {
@@ -270,11 +287,11 @@
           if (SCENE.mode !== 'wander') {
             // In a scene, a finished agent keeps doing the move: anyone still in the room when the
             // scene started, or who finishes during it, stays until the user goes back to Wander.
-            if (doneAt + linger < SCENE.at) { earlier++; continue }
+            if (doneAt + linger < SCENE.start) { earlier++; continue }
             mem.inScene = true
           } else {
             // Back to Wander: whoever finished during the scene now waves and walks out the door.
-            if (mem.inScene && SCENE.prev !== 'wander' && doneAt < SCENE.at) mem.exitAt = SCENE.at
+            if (mem.inScene && SCENE.exitFrom && doneAt < SCENE.exitFrom) mem.exitAt = SCENE.exitFrom
             if (mem.exitAt && mem.exitAt > doneAt) doneAt = mem.exitAt
             if (now - doneAt > linger) { mem.inScene = false; earlier++; continue }
           }
@@ -446,7 +463,7 @@
           p.onOpen ? h('button', { key: 'o', onClick: p.onOpen, style: BTN }, 'Open in chat ↗') : null,
           h('button', { key: 'x', onClick: p.onClose, style: BTN, title: 'Close' }, '✕')
         ]),
-        h('div', { key: 'bd', ref: p.scrollRef, style: { overflowY: 'auto', flex: '1 1 auto', fontSize: 12 } }, body)
+        h('div', { key: 'bd', ref: p.scrollRef, onScroll: p.onScroll, style: { overflowY: 'auto', flex: '1 1 auto', fontSize: 12 } }, body)
       ])
     }
 
@@ -488,13 +505,19 @@
       var _mode = React.useState(SCENE.mode); var setModeState = _mode[1]
       function setMode(mode) {
         if (mode === SCENE.mode) return
-        SCENE = { mode: mode, prev: SCENE.mode, at: Date.now(), view: SCENE.view }
+        var t = Date.now()
+        SCENE = { mode: mode, prev: SCENE.mode, at: t, view: SCENE.view, start: t, exitFrom: mode === 'wander' ? t : SCENE.exitFrom }
+        saveScene()
         setModeState(mode)
       }
       function setView(view) {
         if (view === SCENE.view) return
-        var mode = modeAllowed(SCENE.mode, view) ? SCENE.mode : 'wander'
-        SCENE = { mode: mode, prev: mode, at: 0, view: view }
+        var keep = modeAllowed(SCENE.mode, view)
+        var mode = keep ? SCENE.mode : 'wander'
+        var t = Date.now()
+        // a new setting has no formation to glide from (at: 0); the scene's cast stays the same if it carries over
+        SCENE = { mode: mode, prev: mode, at: 0, view: view, start: keep ? SCENE.start : t, exitFrom: keep ? SCENE.exitFrom : t }
+        saveScene()
         setModeState(view + ':' + mode)
       }
       var memoRef = React.useRef({})
@@ -512,15 +535,21 @@
       var byId = (snap && snap.byId) || {}
       var sessionId = pickSession(props, snap)
       var root = rootOf(byId, sessionId)
+      var lastRoot = React.useRef(root)
+      if (lastRoot.current !== root) { lastRoot.current = root; if (selected) setSelected(null); if (Object.keys(live).length) setLive({}); if (err) setErr('') }
 
       React.useEffect(function () {
         if (!root || !visible) return undefined
         var alive = true
         var ac = typeof AbortController === 'function' ? new AbortController() : null
+        var inFlight = false
         function poll() {
+          if (inFlight) return
+          inFlight = true
           fetchLive(root, ac ? ac.signal : undefined).then(function (m) {
+            inFlight = false
             if (alive) { setLive(m); setErr('') }
-          }, function (x) { if (alive && !(x && x.name === 'AbortError')) setErr(String((x && x.message) || x)) })
+          }, function (x) { inFlight = false; if (alive && !(x && x.name === 'AbortError')) setErr(String((x && x.message) || x)) })
         }
         poll()
         var t = setInterval(poll, POLL_MS)
@@ -546,10 +575,24 @@
       var selId = selected === HOST_ID ? root : selMii ? selMii.id : null
       var chat = useChat(sessions, selId)
 
+      var stick = React.useRef(true)
+      React.useEffect(function () { stick.current = true }, [selId])
       React.useEffect(function () {
         var el = scrollRef.current
-        if (el) el.scrollTop = el.scrollHeight
+        if (el && stick.current) el.scrollTop = el.scrollHeight
       }, [chat])
+      function onChatScroll(ev) {
+        var el = ev.currentTarget
+        stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
+      }
+
+      // Escape collapses the open bubble / chat
+      React.useEffect(function () {
+        if (!selected || !visible || typeof document === 'undefined') return undefined
+        function onKey(ev) { if (ev.key === 'Escape' && !ev.defaultPrevented) setSelected(null) }
+        document.addEventListener('keydown', onKey)
+        return function () { document.removeEventListener('keydown', onKey) }
+      }, [selected, visible])
 
       var hostCard = root ? tasksCard('Main agent', null, (byId[root] && byId[root].displayTitle) || 'Main agent', hostView, hostRunning ? 'running' : 'done') : undefined
       // Every bubble is a collapsed pill; only the Mii the user clicked expands to its full card.
@@ -558,6 +601,7 @@
         return m.card ? Object.assign({}, m, { card: Object.assign({}, m.card, { compact: m.id !== expanded }) }) : m
       })
       if (hostCard) hostCard = Object.assign({}, hostCard, { compact: selected !== HOST_ID })
+      if (SCENE.view !== 'office') list = list.map(function (m) { return m.screen ? Object.assign({}, m, { screen: undefined }) : m })
       var key = JSON.stringify([list, host, selected, hostCard, SCENE])
       var svg = React.useMemo(function () {
         try {
@@ -596,7 +640,7 @@
         // the boss moves around (conga leader, line inspector, crunch-time pacing): ask where they are now
         var bossMode = SCENE.view === 'campfire' && SCENE.mode === 'wander' ? 'camp' : SCENE.mode
         var hp = bossPos(SCENE.view, bossMode, (Date.now() - EPOCH) / 1000, list.length)
-        if (!best && Math.abs(vx - hp[0]) < 36 && vy > hp[1] - 110 && vy < hp[1] + 40) best = HOST_ID
+        if (!best && root && Math.abs(vx - hp[0]) < 36 && vy > hp[1] - 110 && vy < hp[1] + 40) best = HOST_ID
         if (best) setSelected(best === selected ? null : best)
       }
 
@@ -617,7 +661,7 @@
 
       var status = !sessions ? 'Session service unavailable'
         : !root ? 'Open a conversation to see its subagents'
-        : list.length + ' subagent' + (list.length === 1 ? '' : 's') + ' · ' + walking + ' wandering'
+        : list.length + ' subagent' + (list.length === 1 ? '' : 's') + ' · ' + walking + ' ' + (SCENE.view === 'office' ? 'working' : 'active')
 
       var drawer = null
       if (selected && (selMii || selected === HOST_ID)) {
@@ -631,7 +675,8 @@
           status: isHost ? (hostRunning ? 'working' : 'idle') : selMii.mood === 'walking' ? (selMii.tool || 'working') : selMii.mood === 'done' ? 'finished' : 'waiting',
           onOpen: jump,
           onClose: function () { setSelected(null) },
-          scrollRef: scrollRef
+          scrollRef: scrollRef,
+          onScroll: onChatScroll
         })
       }
 

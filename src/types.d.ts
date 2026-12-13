@@ -27,6 +27,8 @@ export type Card = {
   bar: string
   /** draw only the status bar as a slim pill (a crowded room's non-speakers) */
   compact?: boolean
+  /** activity kind (read, write, commands…) or 'done', for the tiny crowd badge */
+  kind?: string
 }
 
 /** A scene the user conducts from the button bar. */

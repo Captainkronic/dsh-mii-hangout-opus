@@ -569,8 +569,23 @@ function pillSvg(c: Card, accent: string, lift: number): string {
     <text x="${-w / 2 + 17}" y="${top + 12.5}" font-size="9.5" ${font} fill="${c.state === 'running' ? '#1c7ed6' : '#495057'}">${esc(bar)}</text>`
 }
 
-function cardBubbleSvg(c: Card, accent: string, lift: number): string {
-  if (c.compact) return pillSvg(c, accent, lift)
+// In a crowd the text pills would pile up: each Mii shows a small activity badge instead.
+const KIND_ICON: Record<string, string> = {
+  thinking: '💭', read: '📖', readImage: '🖼', search: '🔍', write: '✏️', edit: '✏️', commands: '▶️', code: '⚙️',
+  webSearch: '🌐', webFetch: '🌐', subagents: '👥', plan: '🗺', questions: '❓', tools: '🔧', done: '✅'
+}
+function badgeSvg(c: Card, accent: string, lift: number): string {
+  const ic = KIND_ICON[c.kind ?? (c.state === 'running' ? 'thinking' : 'done')] ?? (c.state === 'running' ? '💭' : '✅')
+  const cy = -94 - lift - 8
+  const pulse = c.state === 'running'
+    ? `<circle cx="0" cy="${cy}" r="12" fill="none" stroke="${accent}" stroke-width="2"><animate attributeName="r" values="11;15;11" dur="1.6s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values=".8;0;.8" dur="1.6s" repeatCount="indefinite"/></circle>`
+    : ''
+  return `${pulse}<g filter="url(#soft)"><circle cx="0" cy="${cy}" r="11" fill="#fff" stroke="${accent}" stroke-opacity=".7" stroke-width="1.5"/></g>`
+    + `<text x="0" y="${cy + 4.5}" text-anchor="middle" font-size="12" font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">${ic}</text>`
+}
+
+function cardBubbleSvg(c: Card, accent: string, lift: number, crowd = false): string {
+  if (c.compact) return crowd ? badgeSvg(c, accent, lift) : pillSvg(c, accent, lift)
   const font = 'font-family="ui-rounded,-apple-system,system-ui,sans-serif"'
   const title = clip(c.title, 40)
   const text = c.text ? wrap(c.text, 46, 2) : []
@@ -716,6 +731,8 @@ function miiPos(m: Mii, nowSec: number, nowMs: number, door: [number, number] = 
 
 const RUG: [number, number] = [W / 2, FLOOR + 160]
 const GLIDE_S = 1.2
+// past this many Miis, collapsed bubbles become icon badges
+const CROWD = 6
 const CONGA_S = 18
 
 function polyAt(pts: [number, number][], frac: number): [number, number] {
@@ -774,6 +791,24 @@ function formationPos(mode: SceneMode, i: number, n: number, id: string): [numbe
     return [RUG[0] + r * Math.cos(a), RUG[1] + 8 + r * 0.42 * Math.sin(a)]
   }
   if (mode === 'nap') return restSpot(id)
+  if (mode === 'camp' && n > 8) {
+    // a big circle: a wide front arc, and the rest on the far side, either side of the boss
+    const nf = Math.ceil(n * 0.6)
+    const [cx, cy] = [CAMPFIRE[0], CAMPFIRE[1] + 4]
+    if (i < nf) {
+      const a = Math.PI / 2 + (nf === 1 ? 0 : (i / (nf - 1) - 0.5) * 2.7)
+      return [cx + 300 * Math.cos(a), cy + 92 * Math.sin(a)]
+    }
+    const k = i - nf
+    const nb = n - nf
+    const nl = Math.ceil(nb / 2)
+    const left = k < nl
+    const m = left ? nl : nb - nl
+    const j = left ? k : k - nl
+    const off = 0.42 + (m === 1 ? 0.35 : (j / (m - 1)) * 0.7)
+    const a = -Math.PI / 2 + (left ? -off : off)
+    return [cx + 270 * Math.cos(a), cy + 80 * Math.sin(a)]
+  }
   if (mode === 'camp') {
     // around the fire, filling from the front; Main keeps the back
     const rx = Math.min(250, 125 + 18 * n)
@@ -936,7 +971,8 @@ const OFFICE_ROW = 140
 const OFFICE_Y0 = FLOOR + 142
 
 function officeCols(n: number): number {
-  return n <= 2 ? Math.max(1, n) : n <= 6 ? 3 - (n <= 4 ? 1 : 0) : n <= 12 ? 3 : 4
+  // never more than 3: a 4th column would squeeze the monitors into each other and the boss's office
+  return n <= 2 ? Math.max(1, n) : n <= 4 ? 2 : 3
 }
 
 /** A worker's seat (feet position): rows back to front, the glass corner office kept clear. */
@@ -1234,11 +1270,12 @@ function sceneSvg(list: Mii[], host: string, nowSec: number, compact: boolean, n
   const epochMs = nowMs - nowSec * 1000
   if (sc && sc.mode === 'party') parts.push(partySvg())
   let pills = 0
+  const crowd = list.length > CROWD
   sorted.forEach((m, i) => {
     const l = lookFor(m.id)
     const phase = (hash(m.id) % 1000) / 1000
     const isPill = !!(m.card && m.card.compact)
-    const lift = isPill ? (pills++ % 2) * 20 : m.card ? (i % 3) * 18 : (i % 3) * 26
+    const lift = isPill ? (pills++ % 2) * (crowd ? 10 : 20) : m.card ? (i % 3) * 18 : (i % 3) * 26
     const doneSec = m.doneAt ? Math.max(0, (nowMs - m.doneAt) / 1000) : 0
     const si = stage.indexOf(m)
     const actOf: Partial<Record<SceneMode, Act>> = { dance: 'dance', party: 'dance', jump: 'jump', wave: 'wave', spin: 'spin', lineup: 'stand', huddle: 'cheer' }
@@ -1258,7 +1295,7 @@ function sceneSvg(list: Mii[], host: string, nowSec: number, compact: boolean, n
     const towel = view === 'beach' && m.mood === 'resting' && !sc ? TOWEL(l.shirt) : ''
     const avatar = ring + towel + avatarSvg(l, faceMood, phase, gait) + extra
     const tag = nameTag(m.name, l.shirt)
-    const bubble = compact ? '' : m.card ? cardBubbleSvg(m.card, l.shirt, lift) : bubbleSvg(m.mood === 'done' ? 'Finished!' : m.tool, m.label, l.shirt, lift)
+    const bubble = compact ? '' : m.card ? cardBubbleSvg(m.card, l.shirt, lift, crowd) : bubbleSvg(m.mood === 'done' ? 'Finished!' : m.tool, m.label, l.shirt, lift)
     const exitFrom = (x: number, y: number) => {
       const at = `${(WAVE_S - doneSec).toFixed(2)}s`
       return {
